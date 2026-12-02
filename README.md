@@ -1,0 +1,44 @@
+# InspectaHSEC
+
+PWA para registrar **inspecciones HSEC en terreno**, pensada para trabajar **sin conexión**: los datos se guardan en el dispositivo (IndexedDB) y la app completa queda en caché mediante un service worker.
+
+> Proyecto de portafolio. Las plantillas son genéricas y los datos de ejemplo son 100 % sintéticos: no corresponden a ninguna empresa ni reemplazan procedimientos o normativa.
+
+## Qué hace
+- Checklists por plantilla (EPP, orden y aseo, trabajos en altura, medio ambiente) con respuestas **Cumple / No cumple / N/A**.
+- **Hallazgos** con severidad (baja, media, alta, crítica) y **foto** desde la cámara (se reduce a 1280 px antes de guardarla).
+- **Autoguardado** en cada cambio: si se cierra la pestaña, no se pierde nada.
+- **Panel** con indicadores calculados localmente: cumplimiento, hallazgos abiertos, críticos, tendencia semanal y cumplimiento por plantilla.
+- **Exportación** a JSON (`hsec-inspect/v1`) y CSV de hallazgos, e importación de JSON.
+- Instalable en el teléfono (manifiesto + íconos) y con aviso de "sin conexión".
+
+El JSON exportado es el insumo del pipeline [`hsec-automation`](../hsec-automation), que lo valida y genera el reporte semanal.
+
+## Cómo está hecha
+| Pieza | Decisión |
+|---|---|
+| UI | React + TypeScript + Tailwind CSS v4, mobile-first (botones de 48 px mínimo) |
+| Diseño | Estilo "hoja de inspección": papel y tinta, un solo amarillo de seguridad, filas con líneas finas en vez de tarjetas, tipografía de señalética (Barlow Condensed, IBM Plex). Tema papel para el sol y tema noche; el estado siempre lleva símbolo o palabra, no solo color |
+| Datos | IndexedDB con `idb`; fotos como `Blob` en un almacén aparte |
+| Offline | `public/sw.js`: precarga los archivos del build (`precache.json`, generado por un plugin de Vite) y responde desde caché si no hay red |
+| Actualizaciones | cada build cambia la versión del service worker (`sw.js?v=<build>`), que limpia cachés antiguos |
+| Gráficos | SVG propio, sin librerías |
+
+Cumplimiento = `cumple / (cumple + no cumple)`; los "N/A" no cuentan.
+
+## Usar
+```bash
+npm install
+npm run dev        # desarrollo (sin service worker)
+npm run build      # genera dist/
+npm run preview    # prueba la versión publicada, con modo sin conexión
+```
+El service worker solo se registra en el build de producción. Para probar el modo sin conexión: `npm run build && npm run preview`, abre la app, y luego apaga el servidor y recarga.
+
+## Limitaciones conocidas
+- No hay sincronización con un servidor: el intercambio es por archivo exportado (decisión de alcance del proyecto).
+- Las fotos no se incluyen en el JSON exportado.
+- Un solo dispositivo por conjunto de datos.
+
+## Ideas siguientes
+Sincronización con Supabase, firma del inspector, plantillas editables, informe PDF por inspección.

@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>InspectaHSEC · Inspecciones en terreno, también sin conexión</title>
+    <meta name="description" content="PWA para registrar inspecciones HSEC en terreno: funciona sin conexión, guarda hallazgos con foto y calcula indicadores. Proyecto de portafolio con datos de ejemplo." />
+    <meta name="theme-color" content="#efece3" />
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="icon" type="image/png" href="./icon-192.png" />
+    <link rel="apple-touch-icon" href="./icon-192.png" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <script>
+      // Tema antes de pintar (sin parpadeo): lo guardado, o la preferencia del sistema. Por defecto, papel (claro).
+      try {
+        var t = localStorage.getItem('theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+        document.documentElement.setAttribute('data-theme', t);
+        document.querySelector('meta[name=theme-color]').setAttribute('content', t === 'dark' ? '#121110' : '#efece3');
+      } catch (e) {}
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <noscript>InspectaHSEC necesita JavaScript.</noscript>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

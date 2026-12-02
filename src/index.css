@@ -1,0 +1,302 @@
+@import 'tailwindcss';
+
+/*
+  Lenguaje visual: "hoja de inspección".
+  Papel + tinta, un solo amarillo de alta visibilidad, filas con líneas finas (sin tarjetas),
+  esquinas casi rectas y tipografía de señalética. El estado nunca depende solo del color:
+  siempre lleva un símbolo (✓ ✕ –) o una palabra.
+*/
+
+@theme inline {
+  --font-display: 'Barlow Condensed', 'Arial Narrow', sans-serif;
+  --font-sans: 'IBM Plex Sans', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, Menlo, Consolas, monospace;
+  --color-bg: var(--bg);
+  --color-paper: var(--paper);
+  --color-line: var(--line);
+  --color-rule: var(--rule);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-hi: var(--hi);
+  --color-ok: var(--ok);
+  --color-bad: var(--bad);
+  --color-warn: var(--warn);
+  --color-info: var(--info);
+}
+
+/* ---------- Tokens ---------- */
+:root {
+  color-scheme: light;
+  --bg: #efece3; /* papel */
+  --paper: #f8f6ef; /* hoja */
+  --line: #cfcabb; /* línea fina */
+  --rule: #15130e; /* línea de tinta */
+  --ink: #15130e;
+  --muted: #5f5a4b;
+  --hi: #ffd400; /* amarillo de seguridad: único color de marca */
+  --on-hi: #15130e;
+  --ok: #1f6b3a;
+  --bad: #b3261e;
+  --warn: #8a5a00;
+  --info: #24508f;
+  --scrim: rgba(21, 19, 14, 0.5);
+}
+/* Noche: fondo casi negro cálido, mismo amarillo. */
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #121110;
+  --paper: #1a1917;
+  --line: #34312b;
+  --rule: #ece8dc;
+  --ink: #ece8dc;
+  --muted: #a39d8b;
+  --ok: #67c58a;
+  --bad: #ff7b70;
+  --warn: #e3b04a;
+  --info: #8fb2ee;
+  --scrim: rgba(0, 0, 0, 0.62);
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior-y: contain;
+}
+:focus-visible {
+  outline: 3px solid var(--hi);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 5px var(--rule);
+}
+::selection {
+  background: var(--hi);
+  color: var(--on-hi);
+}
+
+/* ---------- Movimiento: uno solo, corto ---------- */
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes sheet {
+  from {
+    transform: translateY(100%);
+  }
+}
+@keyframes toast {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+@keyframes grow {
+  from {
+    transform: scaleX(0);
+  }
+}
+.rise {
+  animation: rise 0.28s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  animation-delay: calc(var(--i, 0) * 35ms);
+}
+.grow {
+  transform-origin: left;
+  animation: grow 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 0.14s;
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
+    transition-duration: 0.01ms !important;
+  }
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+}
+
+/* ---------- Componentes ---------- */
+@layer components {
+  /* Rótulo: mayúsculas solo aquí, nunca en texto corrido. */
+  .label {
+    font-family: var(--font-mono);
+    font-size: 0.6875rem;
+    font-weight: 500;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .display {
+    font-family: var(--font-display);
+    font-weight: 700;
+    line-height: 0.95;
+    letter-spacing: -0.005em;
+  }
+  .num {
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+  /* Hoja: superficie plana con borde de tinta, sin sombra. */
+  .sheet-card {
+    background: var(--paper);
+    border: 1.5px solid var(--rule);
+    border-radius: 4px;
+  }
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    min-height: 3rem; /* área táctil cómoda con guantes o en movimiento */
+    padding: 0 1.1rem;
+    border-radius: 4px;
+    border: 1.5px solid var(--rule);
+    background: var(--paper);
+    color: var(--ink);
+    font-family: var(--font-display);
+    font-size: 1.1rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition:
+      transform 0.1s,
+      background 0.15s;
+  }
+  .btn:active:not(:disabled) {
+    transform: translateY(1px);
+  }
+  .btn:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+  .btn-primary {
+    background: var(--hi);
+    color: var(--on-hi);
+    border-color: var(--rule);
+    box-shadow: 3px 3px 0 var(--rule);
+  }
+  .btn-primary:active:not(:disabled) {
+    box-shadow: 1px 1px 0 var(--rule);
+    transform: translate(2px, 2px);
+  }
+  .btn-ghost {
+    background: transparent;
+    border-color: transparent;
+  }
+  .btn-danger {
+    color: var(--bad);
+    border-color: var(--bad);
+    background: transparent;
+  }
+  .btn-sm {
+    min-height: 2.5rem;
+    padding: 0 0.8rem;
+    font-size: 0.95rem;
+  }
+  .field {
+    width: 100%;
+    min-height: 3rem;
+    border-radius: 3px;
+    border: 0;
+    border-bottom: 2px solid var(--rule);
+    background: color-mix(in srgb, var(--hi) 9%, var(--paper));
+    color: var(--ink);
+    padding: 0.6rem 0.75rem;
+    font: inherit;
+  }
+  .field::placeholder {
+    color: var(--muted);
+  }
+  /* Control segmentado: tres botones cuadrados pegados, el activo se rellena. */
+  .seg {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
+    border: 1.5px solid var(--rule);
+    border-radius: 4px;
+    overflow: hidden;
+    background: var(--paper);
+  }
+  .seg > button {
+    min-height: 2.75rem;
+    border: 0;
+    border-right: 1.5px solid var(--rule);
+    background: transparent;
+    color: var(--ink);
+    font-family: var(--font-display);
+    font-size: 1.05rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.35rem;
+  }
+  .seg > button:last-child {
+    border-right: 0;
+  }
+  .seg > button[aria-pressed='true'],
+  .seg > button[aria-checked='true'] {
+    background: var(--rule);
+    color: var(--bg);
+  }
+  .seg > button:disabled {
+    cursor: default;
+  }
+  /* Fila de lista: línea fina entre filas, sin tarjeta. */
+  .row {
+    border-top: 1px solid var(--line);
+  }
+  .row:last-child {
+    border-bottom: 1px solid var(--line);
+  }
+  .sheet-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 50;
+    background: var(--scrim);
+    animation: fade 0.15s both;
+  }
+  .sheet {
+    position: fixed;
+    inset-inline: 0;
+    bottom: 0;
+    z-index: 51;
+    margin-inline: auto;
+    max-width: 36rem;
+    max-height: 92dvh;
+    overflow-y: auto;
+    border-radius: 6px 6px 0 0;
+    background: var(--paper);
+    border: 2px solid var(--rule);
+    border-bottom: 0;
+    border-top: 6px solid var(--hi);
+    padding: 1rem 1rem calc(1rem + env(safe-area-inset-bottom));
+    animation: sheet 0.26s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+}
