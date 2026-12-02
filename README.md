@@ -1,5 +1,7 @@
 # InspectaHSEC
 
+[![CI](https://github.com/Francisca-Sanhueza/hsec-inspect/actions/workflows/ci.yml/badge.svg)](https://github.com/Francisca-Sanhueza/hsec-inspect/actions/workflows/ci.yml)
+
 PWA para registrar **inspecciones HSEC en terreno**, pensada para trabajar **sin conexión**: los datos se guardan en el dispositivo (IndexedDB) y la app completa queda en caché mediante un service worker.
 
 > Proyecto de portafolio. Las plantillas son genéricas y los datos de ejemplo son 100 % sintéticos: no corresponden a ninguna empresa ni reemplazan procedimientos o normativa.
@@ -32,8 +34,14 @@ npm install
 npm run dev        # desarrollo (sin service worker)
 npm run build      # genera dist/
 npm run preview    # prueba la versión publicada, con modo sin conexión
+npm test           # pruebas de la lógica (Vitest)
 ```
 El service worker solo se registra en el build de producción. Para probar el modo sin conexión: `npm run build && npm run preview`, abre la app, y luego apaga el servidor y recarga.
+
+## Pruebas y CI
+La lógica que no depende del navegador tiene 33 pruebas (Vitest): cálculo de cumplimiento (los N/A no cuentan), semanas de lunes a domingo, comparación contra la semana anterior, lista de atención ordenada por severidad y antigüedad, exportación/importación del contrato `hsec-inspect/v1` (ida y vuelta, formatos inválidos, CSV con comillas y comas) y datos de ejemplo deterministas. En cada push y pull request, GitHub Actions corre las pruebas y el build con comprobación de tipos.
+
+No hay pruebas de interfaz ni del service worker: el modo sin conexión se verificó a mano (cargar la versión publicada, apagar el servidor y recargar).
 
 ## Limitaciones conocidas
 - No hay sincronización con un servidor: el intercambio es por archivo exportado (decisión de alcance del proyecto).
