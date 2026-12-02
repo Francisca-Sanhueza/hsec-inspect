@@ -85,6 +85,7 @@ export function Data({ inspections, onChanged, onLoadDemo }: { inspections: Insp
             ref={fileRef}
             type="file"
             accept="application/json,.json"
+            aria-label="Archivo JSON a importar"
             className="sr-only"
             onChange={async (e) => {
               const f = e.target.files?.[0];
