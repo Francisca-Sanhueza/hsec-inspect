@@ -43,6 +43,16 @@ La lógica que no depende del navegador tiene 33 pruebas (Vitest): cálculo de c
 
 No hay pruebas de interfaz ni del service worker: el modo sin conexión se verificó a mano (cargar la versión publicada, apagar el servidor y recargar).
 
+## Calidad medida
+Medido el 2 de diciembre de 2026 sobre la versión publicada ([hsec-inspect.vercel.app](https://hsec-inspect.vercel.app)):
+
+| | Rendimiento | Accesibilidad | Buenas prácticas | SEO |
+|---|---|---|---|---|
+| Móvil | 100 | 100 | 100 | 100 |
+| Escritorio | 100 | 100 | 100 | 100 |
+
+Lighthouse solo evalúa la primera pantalla, así que además pasé **axe-core** (WCAG 2.0 a 2.2, A y AA) por 7 pantallas en tema papel y en tema noche: inicio vacío y con datos, panel, datos, nueva inspección, formulario y hoja de hallazgo. Detectó un caso real que Lighthouse no veía: el campo de importar JSON, oculto visualmente, no tenía etiqueta. Quedó corregido y hoy da 0 violaciones en las 14 combinaciones. Esto no reemplaza una prueba con lector de pantalla ni con teclado.
+
 ## Limitaciones conocidas
 - No hay sincronización con un servidor: el intercambio es por archivo exportado (decisión de alcance del proyecto).
 - Las fotos no se incluyen en el JSON exportado.
