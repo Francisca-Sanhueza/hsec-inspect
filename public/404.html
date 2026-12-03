@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Página no encontrada · InspectaHSEC</title>
+    <meta name="robots" content="noindex" />
+    <meta name="theme-color" content="#efece3" />
+    <link rel="icon" href="/favicon.ico" sizes="32x32" />
+    <link rel="icon" type="image/png" href="/icon-192.png" />
+    <style>
+      :root { --bg: #efece3; --paper: #f8f6ef; --line: #cfcabb; --ink: #15130e; --muted: #5f5a4b; --hi: #ffd400; color-scheme: light; }
+      @media (prefers-color-scheme: dark) {
+        :root { --bg: #121110; --paper: #1a1917; --line: #34312b; --ink: #ece8dc; --muted: #a39d8b; color-scheme: dark; }
+      }
+      * { box-sizing: border-box; }
+      body { margin: 0; min-height: 100svh; display: grid; place-items: center; padding: 20px; background: var(--bg); color: var(--ink);
+        font: 16px/1.55 'IBM Plex Sans', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif; }
+      .sheet { width: min(460px, 100%); background: var(--paper); border: 1px solid var(--line); border-radius: 4px; }
+      .row { display: flex; justify-content: space-between; gap: 12px; padding: 10px 16px; border-bottom: 1px solid var(--line);
+        font-family: ui-monospace, 'IBM Plex Mono', Menlo, Consolas, monospace; font-size: 12px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
+      .row b { color: var(--ink); }
+      .tag { background: var(--hi); color: #15130e; padding: 0 6px; border-radius: 2px; font-weight: 700; }
+      .body { padding: 20px 16px 22px; }
+      h1 { margin: 0; font: 700 34px/1.05 'Barlow Condensed', 'Arial Narrow', sans-serif; text-transform: uppercase; letter-spacing: .01em; }
+      p { margin: 10px 0 0; color: var(--muted); }
+      a.btn { display: flex; justify-content: center; align-items: center; min-height: 48px; margin-top: 20px; border-radius: 4px; text-decoration: none;
+        font-weight: 600; background: var(--hi); color: #15130e; border: 1px solid #15130e; box-shadow: 3px 3px 0 #15130e; }
+      a.btn:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 #15130e; }
+      a:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+    </style>
+  </head>
+  <body>
+    <main class="sheet">
+      <div class="row"><span>Hallazgo</span><span class="tag">404</span></div>
+      <div class="row"><span>Estado</span><b>✕ No encontrada</b></div>
+      <div class="body">
+        <h1>Esta página no existe</h1>
+        <p>La dirección no corresponde a ninguna vista de la app. Tus inspecciones siguen guardadas en este dispositivo.</p>
+        <a class="btn" href="/">Volver a la app</a>
+      </div>
+    </main>
+  </body>
+</html>

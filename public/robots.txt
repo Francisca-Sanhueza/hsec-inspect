@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://hsec-inspect.vercel.app/sitemap.xml

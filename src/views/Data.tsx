@@ -131,6 +131,16 @@ export function Data({ inspections, onChanged, onLoadDemo }: { inspections: Insp
         </section>
 
         <p role="status" className="min-h-5 text-center text-sm font-semibold">{msg}</p>
+        <section>
+          <h2 className="label !text-ink">Privacidad</h2>
+          <p className="mt-2 text-sm text-muted">
+            Las inspecciones, hallazgos y fotos se guardan solo en este dispositivo (IndexedDB). La app no tiene servidor propio,
+            no usa cookies ni analítica y no envía tus datos a ningún lado: solo salen si tú exportas un archivo. Borrar los datos
+            del sitio en el navegador o usar "Borrar todo" los elimina. El hosting (Vercel) puede registrar datos técnicos de acceso,
+            como la IP, por seguridad.
+          </p>
+        </section>
+
         <p className="text-center text-xs text-muted">
           Proyecto de portafolio · plantillas genéricas y datos de ejemplo sintéticos. No sustituye procedimientos ni normativa.
         </p>
