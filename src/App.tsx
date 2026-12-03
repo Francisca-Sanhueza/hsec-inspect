@@ -1,8 +1,9 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { DUR, EASE, gsap, prefersReduced, useGSAP } from './lib/motion';
 import type { Inspection } from './lib/types';
 import { bulkSave, clearInspections, getInspection, listInspections, saveInspection, uid } from './lib/db';
 import { buildDemo } from './lib/seed';
-import { ToastProvider, transition, useOnline, useTheme, useToast } from './components/ui';
+import { ToastProvider, useOnline, useTheme, useToast } from './components/ui';
 import { Home } from './views/Home';
 import { Form } from './views/Form';
 import { Dashboard } from './views/Dashboard';
@@ -24,7 +25,7 @@ function Shell() {
   const toast = useToast();
 
   const go = (v: View) => {
-    transition(() => setView(v));
+    setView(v);
     window.scrollTo({ top: 0 });
   };
   const refresh = useCallback(async () => setList(await listInspections()), []);
@@ -63,6 +64,34 @@ function Shell() {
   };
 
   const tab = view.name === 'form' ? 'home' : view.name;
+  const tabIndex = TABS.findIndex((t) => t.id === tab);
+  const tabsRef = useRef<HTMLUListElement>(null);
+  const indicator = useRef<HTMLLIElement>(null);
+  const firstIndex = useRef(tabIndex);
+
+  useGSAP(
+    () => {
+      const x = `${tabIndex * 100}%`;
+      if (prefersReduced()) gsap.set(indicator.current, { x });
+      else gsap.to(indicator.current, { x, duration: DUR.enter, ease: EASE.inOut, overwrite: 'auto' });
+    },
+    { dependencies: [tabIndex], scope: tabsRef },
+  );
+
+  // Cambio de vista: fundido corto del contenido (reemplaza View Transitions, que congelaba la
+  // pantalla en una captura y ocultaba el deslizamiento del indicador).
+  const mainRef = useRef<HTMLElement>(null);
+  const viewKey = view.name === 'form' ? `form:${view.inspection.id}` : view.name;
+  const prevView = useRef(viewKey);
+  useGSAP(
+    () => {
+      // Comparar con la vista anterior (y no con un "primera vez") resiste el doble montaje de StrictMode.
+      if (prevView.current === viewKey) return;
+      prevView.current = viewKey;
+      if (!prefersReduced()) gsap.from(mainRef.current, { autoAlpha: 0, duration: DUR.tap, ease: 'none', clearProps: 'opacity,visibility' });
+    },
+    { dependencies: [viewKey] },
+  );
 
   return (
     <div className="mx-auto flex min-h-full max-w-xl flex-col">
@@ -98,7 +127,7 @@ function Shell() {
         </div>
       )}
 
-      <main className="flex-1 pb-24 outline-none" id="main" tabIndex={-1}>
+      <main ref={mainRef} className="flex-1 pb-24 outline-none" id="main" tabIndex={-1}>
         {view.name === 'home' && <Home inspections={list} onOpen={open} onCreate={create} onLoadDemo={loadDemo} />}
         {view.name === 'form' && <Form key={view.inspection.id} inspection={view.inspection} onBack={() => go({ name: 'home' })} onChanged={refresh} />}
         {view.name === 'dashboard' && <Dashboard inspections={list} onLoadDemo={loadDemo} onOpen={open} />}
@@ -106,14 +135,16 @@ function Shell() {
       </main>
 
       <nav aria-label="Principal" className="fixed inset-x-0 bottom-0 z-40 border-t-2 border-rule bg-bg" style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}>
-        <ul className="mx-auto grid max-w-xl grid-cols-3">
+        <ul ref={tabsRef} className="relative mx-auto grid max-w-xl grid-cols-3">
+          {/* Indicador de pestaña: un solo bloque amarillo que se desliza a la pestaña activa (GSAP). */}
+          <li aria-hidden ref={indicator} className="pointer-events-none absolute inset-y-0 left-0 w-1/3 bg-hi" style={{ transform: `translateX(${firstIndex.current * 100}%)` }} />
           {TABS.map((t, n) => (
-            <li key={t.id} className={n ? 'border-l border-line' : ''}>
+            <li key={t.id} className={`relative ${n ? 'border-l border-line' : ''}`}>
               <button
                 type="button"
                 aria-current={tab === t.id ? 'page' : undefined}
                 onClick={() => go({ name: t.id })}
-                className="display flex min-h-16 w-full flex-col items-start justify-between px-3 py-2 text-left text-xl uppercase text-muted aria-[current=page]:bg-hi aria-[current=page]:text-[var(--on-hi)]"
+                className="display flex min-h-16 w-full flex-col items-start justify-between px-3 py-2 text-left text-xl uppercase text-muted aria-[current=page]:text-[var(--on-hi)]"
               >
                 <span className="font-mono text-[10px] font-medium tracking-wider">{String(n + 1).padStart(2, '0')}</span>
                 {t.label}

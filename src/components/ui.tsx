@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import type { Severity } from '../lib/types';
+import { DUR, EASE, gsap, prefersReduced, useGSAP } from '../lib/motion';
 
 /* ---------- Conexión y tema ---------- */
 export function useOnline() {
@@ -33,13 +34,6 @@ export function useTheme() {
   return { theme, toggle };
 }
 
-/** Cambio de vista con View Transitions cuando el navegador lo soporta. */
-export function transition(fn: () => void) {
-  const d = document as Document & { startViewTransition?: (cb: () => void) => unknown };
-  if (d.startViewTransition && !matchMedia('(prefers-reduced-motion: reduce)').matches) d.startViewTransition(fn);
-  else fn();
-}
-
 /* ---------- Formato ---------- */
 export const fmtDate = (iso: string) =>
   new Date(iso).toLocaleDateString('es-CL', { day: '2-digit', month: 'short', year: 'numeric' });
@@ -71,39 +65,53 @@ export function SeverityBadge({ s }: { s: Severity }) {
 }
 
 /* ---------- Contador animado ---------- */
-export function useCountUp(target: number, ms = 700) {
-  const [v, setV] = useState(0);
-  const from = useRef(0);
-  useEffect(() => {
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return setV(target);
-    const start = performance.now();
-    const a = from.current;
-    let raf = 0;
-    const tick = (t: number) => {
-      const p = Math.min(1, (t - start) / ms);
-      setV(a + (target - a) * (1 - Math.pow(1 - p, 3)));
-      if (p < 1) raf = requestAnimationFrame(tick);
-      else from.current = target;
-    };
-    raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
-  }, [target, ms]);
-  return v;
+/**
+ * Cifra que cuenta hasta `target` con GSAP. Escribe el texto directo en el nodo (sin re-render por
+ * cuadro) y parte desde el valor anterior, así un cambio de 80 a 84 no vuelve a contar desde 0.
+ * La cifra real queda en aria-label del contenedor, no se anuncia cada paso.
+ */
+export function CountUp({ value, decimals = 0, duration = DUR.data }: { value: number; decimals?: number; duration?: number }) {
+  const ref = useRef<HTMLSpanElement>(null);
+  const last = useRef(0);
+  useGSAP(
+    () => {
+      const el = ref.current!;
+      const fmt = (n: number) => n.toFixed(decimals);
+      if (prefersReduced()) {
+        el.textContent = fmt(value);
+        last.current = value;
+        return;
+      }
+      const o = { n: last.current };
+      gsap.to(o, {
+        n: value,
+        duration,
+        ease: EASE.out,
+        onUpdate: () => {
+          el.textContent = fmt(o.n);
+        },
+        onComplete: () => {
+          last.current = value;
+        },
+      });
+    },
+    { dependencies: [value] },
+  );
+  return <span ref={ref}>{(0).toFixed(decimals)}</span>;
 }
 
 /** Cifra grande de cumplimiento + regla graduada (marca los umbrales 75 y 90 %). */
 export function BigCompliance({ value, label }: { value: number | null; label: string }) {
-  const shown = useCountUp(value ?? 0);
   const tone = toneOf(value);
   return (
     <div role="img" aria-label={`${label}: ${fmtPct(value)}`}>
       <p className="label">{label}</p>
       <p className="num mt-1 flex items-baseline gap-1 leading-none" style={{ color: tone, fontSize: '6.5rem' }}>
-        {value == null ? '—' : shown.toFixed(0)}
+        {value == null ? '—' : <CountUp value={value} />}
         <span className="text-5xl">%</span>
       </p>
       <div className="relative mt-3 h-3 border-[1.5px] border-rule" aria-hidden>
-        <div className="grow absolute inset-y-0 left-0" style={{ width: `${value ?? 0}%`, background: tone }} />
+        <div data-bar-x className="absolute inset-y-0 left-0" style={{ width: `${value ?? 0}%`, background: tone }} />
         {[75, 90].map((m) => (
           <span key={m} className="absolute -bottom-4 top-0 border-l border-rule" style={{ left: `${m}%` }}>
             <span className="absolute left-1 top-4 font-mono text-[10px] text-muted">{m}</span>
@@ -120,7 +128,7 @@ export function Stat({ label, value, tone }: { label: string; value: ReactNode; 
   return (
     <div className="px-3 py-3">
       <p className="num text-5xl leading-none" style={{ color: tone }}>
-        {value}
+        {typeof value === 'number' ? <CountUp value={value} /> : value}
       </p>
       <p className="label mt-1.5">{label}</p>
     </div>
@@ -148,20 +156,40 @@ export const useToast = () => useContext(ToastCtx);
 export function ToastProvider({ children }: { children: ReactNode }) {
   const [msg, setMsg] = useState<{ id: number; text: string } | null>(null);
   const t = useRef<number | undefined>(undefined);
+  const box = useRef<HTMLDivElement>(null);
+  const live = useRef<HTMLDivElement>(null);
+
+  // Entra subiendo; al vencer, sale bajando y recién ahí se desmonta (antes desaparecía de golpe).
+  const { contextSafe } = useGSAP(
+    () => {
+      if (!msg || !box.current || prefersReduced()) return;
+      gsap.from(box.current, { y: 10, autoAlpha: 0, duration: DUR.tap });
+    },
+    { dependencies: [msg?.id], scope: live },
+  );
+  const hide = contextSafe(() => {
+    if (!box.current || prefersReduced()) return setMsg(null);
+    gsap.to(box.current, { y: 10, autoAlpha: 0, duration: DUR.tap, ease: EASE.in, onComplete: () => setMsg(null) });
+  });
+
+  // `show` debe ser estable: es el valor del contexto y lo usan todas las vistas.
+  const hideRef = useRef(hide);
+  hideRef.current = hide;
   const show = useCallback((text: string) => {
     window.clearTimeout(t.current);
     setMsg({ id: Date.now(), text });
-    t.current = window.setTimeout(() => setMsg(null), 2600);
+    t.current = window.setTimeout(() => hideRef.current(), 2600);
   }, []);
   return (
     <ToastCtx.Provider value={show}>
       {children}
-      <div aria-live="polite" role="status" className="pointer-events-none fixed inset-x-0 bottom-24 z-[70] flex justify-center px-4">
+      <div ref={live} aria-live="polite" role="status" className="pointer-events-none fixed inset-x-0 bottom-24 z-[70] flex justify-center px-4">
         {msg && (
           <div
+            ref={box}
             key={msg.id}
             className="flex items-center gap-2 border-2 border-rule bg-ink px-4 py-2.5 text-sm font-semibold text-bg"
-            style={{ animation: 'toast 0.2s cubic-bezier(0.2,0.8,0.2,1) both', borderRadius: 3, boxShadow: '3px 3px 0 var(--hi)' }}
+            style={{ borderRadius: 3, boxShadow: '3px 3px 0 var(--hi)' }}
           >
             <span aria-hidden className="size-2 bg-hi" />
             {msg.text}
@@ -175,13 +203,36 @@ export function ToastProvider({ children }: { children: ReactNode }) {
 /* ---------- Hoja inferior accesible (diálogo modal) ---------- */
 export function Sheet({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
   const ref = useRef<HTMLDivElement>(null);
+  const backdrop = useRef<HTMLDivElement>(null);
+  // onClose suele ser una función nueva en cada render: se guarda en un ref para no reiniciar
+  // el efecto de foco (lo que movería el foco al primer campo mientras se escribe).
+  const closeRef = useRef(onClose);
+  closeRef.current = onClose;
+
+  // La hoja sube desde el borde inferior y el fondo se oscurece: muestra de dónde viene.
+  const { contextSafe } = useGSAP(() => {
+    if (prefersReduced()) return;
+    gsap.timeline()
+      .from(backdrop.current, { autoAlpha: 0, duration: DUR.tap, ease: 'none' })
+      .from(ref.current, { yPercent: 100, duration: DUR.enter }, 0);
+  });
+  // Cerrar con Escape o tocando fuera: baja antes de desmontarse.
+  const dismiss = contextSafe(() => {
+    if (prefersReduced()) return closeRef.current();
+    gsap.timeline({ defaults: { ease: EASE.in, duration: DUR.tap }, onComplete: () => closeRef.current() })
+      .to(ref.current, { yPercent: 100 })
+      .to(backdrop.current, { autoAlpha: 0 }, 0);
+  });
+  const dismissRef = useRef(dismiss);
+  dismissRef.current = dismiss;
+
   useEffect(() => {
     const prev = document.activeElement as HTMLElement | null;
     const el = ref.current!;
     const focusables = () => el.querySelectorAll<HTMLElement>('button,[href],input,textarea,select,[tabindex]:not([tabindex="-1"])');
     (el.querySelector('textarea,input') as HTMLElement | null ?? focusables()[0])?.focus();
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
+      if (e.key === 'Escape') dismissRef.current();
       if (e.key !== 'Tab') return;
       const f = [...focusables()].filter((x) => !x.hasAttribute('disabled'));
       if (!f.length) return;
@@ -202,11 +253,11 @@ export function Sheet({ title, onClose, children }: { title: string; onClose: ()
       document.body.style.overflow = '';
       prev?.focus();
     };
-  }, [onClose]);
+  }, []);
 
   return (
     <>
-      <div className="sheet-backdrop" onClick={onClose} aria-hidden />
+      <div ref={backdrop} className="sheet-backdrop" onClick={() => dismiss()} aria-hidden />
       <div ref={ref} role="dialog" aria-modal="true" aria-label={title} className="sheet">
         <h2 className="display mb-4 text-[2rem] uppercase">{title}</h2>
         {children}

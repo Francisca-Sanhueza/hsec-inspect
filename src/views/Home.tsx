@@ -1,4 +1,5 @@
-import { useMemo, useState, type CSSProperties } from 'react';
+import { useMemo, useRef, useState } from 'react';
+import { useReveal } from '../lib/motion';
 import type { Inspection } from '../lib/types';
 import { TEMPLATES, templateById } from '../lib/templates';
 import { Header, Sheet, fmtPct, toneOf } from '../components/ui';
@@ -47,9 +48,12 @@ export function Home({
   }, [shown]);
 
   const close = () => setCreating(false);
+  const root = useRef<HTMLDivElement>(null);
+  // La lista entra escalonada al abrir la vista y otra vez al cambiar de filtro (confirma el cambio).
+  useReveal(root, [filter, inspections.length > 0]);
 
   return (
-    <>
+    <div ref={root}>
       <Header title="Inspecciones" sub="Funciona sin conexión. Los datos quedan en tu dispositivo." />
 
       <div className="px-4">
@@ -77,7 +81,7 @@ export function Home({
       )}
 
       {inspections.length === 0 && (
-        <div className="rise mx-4 mt-6 border-[1.5px] border-dashed border-rule p-5">
+        <div data-reveal className="mx-4 mt-6 border-[1.5px] border-dashed border-rule p-5">
           <p className="display text-3xl uppercase">Sin inspecciones</p>
           <p className="mt-2 text-sm text-muted">Crea la primera, o carga datos de ejemplo (100 % sintéticos) para recorrer la app.</p>
           <button type="button" className="btn mt-4" onClick={onLoadDemo}>
@@ -87,15 +91,15 @@ export function Home({
       )}
 
       <div className="mt-6 space-y-6 px-4 pb-4">
-        {groups.map(([label, list], gi) => (
+        {groups.map(([label, list]) => (
           <section key={label} aria-label={label}>
             <h2 className="label mb-1 first-letter:uppercase">{label}</h2>
             <ul>
-              {list.map((i, n) => {
+              {list.map((i) => {
                 const c = i.status === 'completada' ? compliance([i]) : null;
                 const open = i.findings.filter((f) => !f.closed).length;
                 return (
-                  <li key={i.id} className="row rise" style={{ '--i': Math.min(gi * 2 + n, 7) } as CSSProperties}>
+                  <li key={i.id} data-reveal className="row">
                     <button type="button" onClick={() => onOpen(i.id)} className="flex w-full items-center gap-4 py-3.5 text-left active:bg-[color-mix(in_srgb,var(--hi)_30%,transparent)]">
                       <div className="w-[5rem] shrink-0">
                         {i.status === 'borrador' ? (
@@ -182,6 +186,6 @@ export function Home({
           </form>
         </Sheet>
       )}
-    </>
+    </div>
   );
 }

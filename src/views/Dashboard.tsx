@@ -1,16 +1,15 @@
-import { useMemo, type CSSProperties, type ReactNode } from 'react';
+import { useMemo, useRef, type ReactNode } from 'react';
 import type { Inspection } from '../lib/types';
 import { SEVERITIES } from '../lib/types';
 import { templateById } from '../lib/templates';
 import { summarize } from '../lib/kpi';
 import { BigCompliance, Header, SeverityBadge, Stat, fmtPct, fmtShort } from '../components/ui';
 import { HBars, SeverityBar, TrendChart } from '../components/Charts';
+import { DUR, MOTION, gsap, useGSAP } from '../lib/motion';
 
-const stagger = (i: number) => ({ '--i': i }) as CSSProperties;
-
-function Block({ id, title, i, children }: { id: string; title: string; i: number; children: ReactNode }) {
+function Block({ id, title, children }: { id: string; title: string; children: ReactNode }) {
   return (
-    <section className="rise mt-8" style={stagger(i)} aria-labelledby={id}>
+    <section data-reveal className="mt-8" aria-labelledby={id}>
       <h2 id={id} className="label mb-2 flex items-center gap-3 !text-ink">
         {title}
         <span aria-hidden className="h-px flex-1 bg-rule" />
@@ -22,12 +21,33 @@ function Block({ id, title, i, children }: { id: string; title: string; i: numbe
 
 export function Dashboard({ inspections, onLoadDemo, onOpen }: { inspections: Inspection[]; onLoadDemo: () => void; onOpen: (id: string) => void }) {
   const s = useMemo(() => summarize(inspections), [inspections]);
+  const root = useRef<HTMLDivElement>(null);
+
+  /*
+    Coreografía del panel en una sola línea de tiempo:
+    1) los bloques entran escalonados, 2) con un leve traslape las barras "se llenan" desde su base
+    (horizontales desde la izquierda, columnas desde abajo). Las cifras cuentan solas (CountUp).
+  */
+  useGSAP(
+    () => {
+      if (!root.current) return; // estado vacío: sin datos que animar (y sin scope, los selectores serían globales)
+      const mm = gsap.matchMedia();
+      mm.add(MOTION.motion, () => {
+        gsap
+          .timeline()
+          .from('[data-reveal]', { y: 10, autoAlpha: 0, stagger: 0.06, clearProps: 'transform,opacity,visibility' })
+          .from('[data-bar-x]', { scaleX: 0, transformOrigin: 'left center', duration: DUR.data, stagger: 0.03 }, 0.12)
+          .from('[data-bar-y]', { scaleY: 0, transformOrigin: '50% 100%', duration: DUR.data, stagger: 0.05 }, '<0.1');
+      });
+    },
+    { scope: root, dependencies: [s.inspections], revertOnUpdate: true },
+  );
 
   if (s.inspections === 0) {
     return (
       <>
         <Header title="Panel" sub="Indicadores calculados en tu dispositivo." />
-        <div className="rise mx-4 border-[1.5px] border-dashed border-rule p-5">
+        <div className="mx-4 border-[1.5px] border-dashed border-rule p-5">
           <p className="display text-3xl uppercase">Aún no hay datos</p>
           <p className="mt-2 text-sm text-muted">Completa una inspección o carga datos de ejemplo para ver el panel.</p>
           <button type="button" className="btn btn-primary mt-4" onClick={onLoadDemo}>
@@ -41,8 +61,8 @@ export function Dashboard({ inspections, onLoadDemo, onOpen }: { inspections: In
   return (
     <>
       <Header title="Panel" sub="Indicadores calculados en tu dispositivo." />
-      <div className="px-4 pb-4">
-        <div className="rise" style={stagger(0)}>
+      <div ref={root} className="px-4 pb-4">
+        <div data-reveal>
           <BigCompliance value={s.compliance} label="Cumplimiento general" />
           <p className="mt-1 text-sm">
             <b className="font-semibold">Últimos 7 días: {fmtPct(s.last7.compliance)}</b>
@@ -57,14 +77,14 @@ export function Dashboard({ inspections, onLoadDemo, onOpen }: { inspections: In
           </p>
         </div>
 
-        <div className="rise mt-6 grid grid-cols-3 divide-x divide-line border-y-2 border-rule" style={stagger(1)}>
+        <div data-reveal className="mt-6 grid grid-cols-3 divide-x divide-line border-y-2 border-rule">
           <Stat label="Inspecciones" value={s.inspections} />
           <Stat label="Abiertos" value={s.openFindings} tone={s.openFindings ? 'var(--warn)' : undefined} />
           <Stat label="Críticos" value={s.criticalOpen} tone={s.criticalOpen ? 'var(--bad)' : 'var(--ok)'} />
         </div>
 
         {s.attention.length > 0 && (
-          <Block id="att" title="Requiere atención" i={2}>
+          <Block id="att" title="Requiere atención">
             <ul>
               {s.attention.map(({ f, i }) => (
                 <li key={f.id} className="row">
@@ -87,11 +107,11 @@ export function Dashboard({ inspections, onLoadDemo, onOpen }: { inspections: In
           </Block>
         )}
 
-        <Block id="trend" title="Cumplimiento por semana" i={3}>
+        <Block id="trend" title="Cumplimiento por semana">
           <TrendChart data={s.weekly} />
         </Block>
 
-        <Block id="sev" title="Hallazgos por severidad · abiertos/total" i={4}>
+        <Block id="sev" title="Hallazgos por severidad · abiertos/total">
           <SeverityBar
             rows={SEVERITIES.slice()
               .reverse()
@@ -103,7 +123,7 @@ export function Dashboard({ inspections, onLoadDemo, onOpen }: { inspections: In
           <p className="mt-2 text-xs text-muted">Sólido = abierto. Rayado = cerrado.</p>
         </Block>
 
-        <Block id="tpl" title="Cumplimiento por plantilla" i={5}>
+        <Block id="tpl" title="Cumplimiento por plantilla">
           <HBars
             rows={s.byTemplate.map((t) => ({
               label: `${t.name} (${t.count})`,

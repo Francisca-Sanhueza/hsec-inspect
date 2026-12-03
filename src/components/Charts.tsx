@@ -29,7 +29,7 @@ export function TrendChart({ data }: { data: { label: string; compliance: number
           <g key={d.label}>
             {v != null && (
               <>
-                <rect x={cx - bw / 2} y={y(v)} width={bw} height={H - pad.b - y(v)} fill={toneOf(v)} />
+                <rect data-bar-y x={cx - bw / 2} y={y(v)} width={bw} height={H - pad.b - y(v)} fill={toneOf(v)} />
                 <text x={cx} y={y(v) - 4} textAnchor="middle" fontSize="11" fill="var(--ink)" className="font-mono" fontWeight="500">
                   {v.toFixed(0)}
                 </text>
@@ -58,7 +58,7 @@ export function SeverityBar({ rows }: { rows: { severity: Severity; label: strin
               {r.label}
             </th>
             <td className="py-2.5">
-              <div className="flex h-4" aria-hidden>
+              <div data-bar-x className="flex h-4" aria-hidden>
                 <div style={{ width: `${(r.open / max) * 100}%`, background: sevColor(r.severity) }} />
                 <div
                   style={{
@@ -90,7 +90,7 @@ export function HBars({ rows }: { rows: { label: string; value: number; max: num
             <span className="font-mono font-medium">{r.right ?? r.value}</span>
           </div>
           <div className="h-2.5 bg-line" role="presentation">
-            <div className="grow h-full" style={{ width: `${r.max ? (r.value / r.max) * 100 : 0}%`, background: r.color }} />
+            <div data-bar-x className="h-full" style={{ width: `${r.max ? (r.value / r.max) * 100 : 0}%`, background: r.color }} />
           </div>
         </li>
       ))}

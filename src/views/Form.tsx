@@ -5,6 +5,7 @@ import { templateById } from '../lib/templates';
 import { deletePhoto, getPhoto, saveInspection, savePhoto, uid } from '../lib/db';
 import { shrinkImage } from '../lib/image';
 import { Sheet, SeverityBadge, fmtDate, useToast } from '../components/ui';
+import { DUR, EASE, gsap, prefersReduced, useGSAP } from '../lib/motion';
 
 const ANSWERS: { id: Answer; label: string; glyph: string; color: string }[] = [
   { id: 'ok', label: 'Cumple', glyph: '✓', color: 'var(--ok)' },
@@ -109,11 +110,79 @@ export function Form({ inspection, onBack, onChanged }: { inspection: Inspection
   const total = tpl.items.length;
   const pct = (answered / total) * 100;
   const nokCount = tpl.items.filter((i) => insp.answers[i.id] === 'nok').length;
+  const remaining = total - answered;
+
+  /* ---------- Movimiento (GSAP) ---------- */
+  const root = useRef<HTMLDivElement>(null);
+  const bar = useRef<HTMLDivElement>(null);
+  const savedRef = useRef<HTMLSpanElement>(null);
+  const doneBtn = useRef<HTMLButtonElement>(null);
+  const prevRemaining = useRef(remaining);
+  const initialPct = useRef(pct);
+  const [justAdded, setJustAdded] = useState<string | null>(null);
+  const { contextSafe } = useGSAP({ scope: root });
+
+  // Avance: se anima con scaleX (transform), no con width, para no recalcular el layout.
+  useGSAP(
+    () => {
+      const v = pct / 100;
+      if (prefersReduced()) gsap.set(bar.current, { scaleX: v });
+      else gsap.to(bar.current, { scaleX: v, duration: DUR.enter, ease: EASE.out, overwrite: 'auto' });
+    },
+    { dependencies: [pct], scope: root },
+  );
+
+  // Al responder el último ítem, el botón "Completar" se marca una vez: es la siguiente acción.
+  useGSAP(
+    () => {
+      const was = prevRemaining.current;
+      prevRemaining.current = remaining;
+      const btn = doneBtn.current;
+      if (was > 0 && remaining === 0 && btn && !prefersReduced()) {
+        // .btn tiene una transición CSS en transform: se apaga durante el tween para que no peleen.
+        gsap
+          .timeline({ onComplete: () => gsap.set(btn, { clearProps: 'transition,transform' }) })
+          .set(btn, { transition: 'none' })
+          .to(btn, { scale: 1.04, duration: DUR.tap, ease: EASE.out })
+          .to(btn, { scale: 1, duration: DUR.enter, ease: EASE.inOut });
+      }
+    },
+    { dependencies: [remaining], scope: root },
+  );
+
+  // "Guardado ✓" aparece con un pequeño sello cuando termina el autoguardado.
+  useGSAP(
+    () => {
+      if (!saved || first.current || readOnly || prefersReduced()) return;
+      gsap.fromTo(savedRef.current, { scale: 1.2 }, { scale: 1, duration: DUR.tap, ease: EASE.out });
+    },
+    { dependencies: [saved], scope: root },
+  );
+
+  // Hallazgo recién guardado: entra deslizándose para que se vea dónde quedó.
+  useGSAP(
+    () => {
+      if (!justAdded || prefersReduced()) return;
+      const el = root.current?.querySelector(`[data-finding="${justAdded}"]`);
+      if (el) gsap.from(el, { x: -12, autoAlpha: 0, duration: DUR.enter, clearProps: 'transform,opacity,visibility' });
+    },
+    { dependencies: [justAdded], scope: root },
+  );
+
+  // Respuesta: la barra lateral del ítem se "estampa" (crece desde el centro) y el botón se hunde.
+  const stamp = contextSafe((itemId: string, btn: HTMLElement) => {
+    if (prefersReduced()) return;
+    const accent = root.current?.querySelector(`[data-accent="${itemId}"]`);
+    if (accent) gsap.fromTo(accent, { scaleY: 0.3 }, { scaleY: 1, duration: DUR.enter, ease: EASE.out, overwrite: 'auto' });
+    gsap.fromTo(btn, { scale: 0.94 }, { scale: 1, duration: DUR.tap, ease: EASE.out, clearProps: 'transform' });
+  });
 
   const setAnswer = (itemId: string, a: Answer) => setInsp((p) => ({ ...p, answers: { ...p.answers, [itemId]: a } }));
   const allOk = () => setInsp((p) => ({ ...p, answers: { ...p.answers, ...Object.fromEntries(tpl.items.filter((i) => !p.answers[i.id]).map((i) => [i.id, 'ok' as Answer])) } }));
-  const upsert = (f: Finding) =>
+  const upsert = (f: Finding) => {
     setInsp((p) => ({ ...p, findings: p.findings.some((x) => x.id === f.id) ? p.findings.map((x) => (x.id === f.id ? f : x)) : [...p.findings, f] }));
+    setJustAdded(f.id);
+  };
   const remove = async (f: Finding) => {
     if (f.photoId) await deletePhoto(f.photoId);
     setInsp((p) => ({ ...p, findings: p.findings.filter((x) => x.id !== f.id) }));
@@ -121,8 +190,10 @@ export function Form({ inspection, onBack, onChanged }: { inspection: Inspection
   };
   const draft = (itemId?: string): Finding => ({ id: uid(), itemId, description: '', severity: 'media', closed: false });
 
-  const FindingRow = ({ f }: { f: Finding }) => (
-    <div className="mt-3 border-l-4 border-rule bg-[color-mix(in_srgb,var(--hi)_10%,var(--paper))] p-3">
+  // Función de render (no componente interno): un componente definido dentro de Form sería un tipo
+  // nuevo en cada render y React desmontaría las filas, recargando sus fotos en cada tecla.
+  const findingRow = (f: Finding) => (
+    <div key={f.id} data-finding={f.id} className="mt-3 border-l-4 border-rule bg-[color-mix(in_srgb,var(--hi)_10%,var(--paper))] p-3">
       <div className="flex items-center justify-between gap-2">
         <SeverityBadge s={f.severity} />
         {!readOnly && (
@@ -138,10 +209,9 @@ export function Form({ inspection, onBack, onChanged }: { inspection: Inspection
   );
 
   const general = insp.findings.filter((f) => !f.itemId);
-  const remaining = total - answered;
 
   return (
-    <>
+    <div ref={root}>
       {/* Barra superior fija con avance */}
       <div className="sticky top-0 z-20 border-b-2 border-rule bg-bg px-4 pb-3 pt-4">
         <div className="flex items-center gap-3">
@@ -154,13 +224,14 @@ export function Form({ inspection, onBack, onChanged }: { inspection: Inspection
             <h1 className="display truncate text-[1.7rem] uppercase">{tpl.name}</h1>
             <p className="truncate text-xs text-muted">{insp.site} · {fmtDate(insp.date)} · {insp.inspector}</p>
           </div>
-          <span className="shrink-0 font-mono text-xs" aria-live="polite" style={{ color: saved ? 'var(--ok)' : 'var(--muted)' }}>
+          <span ref={savedRef} className="inline-block shrink-0 font-mono text-xs" aria-live="polite" style={{ color: saved ? 'var(--ok)' : 'var(--muted)' }}>
             {readOnly ? 'Lista' : saved ? 'Guardado ✓' : 'Guardando…'}
           </span>
         </div>
         <div className="mt-3 flex items-center gap-3">
           <div className="h-3 flex-1 border-[1.5px] border-rule bg-paper" role="progressbar" aria-valuenow={answered} aria-valuemin={0} aria-valuemax={total} aria-label="Ítems respondidos">
-            <div className="h-full bg-hi transition-[width] duration-300" style={{ width: `${pct}%` }} />
+            {/* Valor inicial fijo: después solo GSAP escribe el transform (si React lo hiciera, pisaría la animación). */}
+            <div ref={bar} className="h-full origin-left bg-hi" style={{ transform: `scaleX(${initialPct.current / 100})` }} />
           </div>
           <span className="font-mono text-xs">{answered}/{total}</span>
         </div>
@@ -173,7 +244,7 @@ export function Form({ inspection, onBack, onChanged }: { inspection: Inspection
           const itemFindings = insp.findings.filter((f) => f.itemId === item.id);
           return (
             <li key={item.id} className="row relative py-4 pl-4">
-              <span aria-hidden className="absolute inset-y-3 left-0 w-1.5 transition-colors" style={{ background: accent }} />
+              <span aria-hidden data-accent={item.id} className="absolute inset-y-3 left-0 w-1.5 transition-colors" style={{ background: accent }} />
               <p className="text-[15px] leading-snug">
                 <span className="mr-2 font-mono text-xs font-medium text-muted">{String(idx + 1).padStart(2, '0')}</span>
                 {item.text}
@@ -186,7 +257,10 @@ export function Form({ inspection, onBack, onChanged }: { inspection: Inspection
                     role="radio"
                     aria-checked={a === o.id}
                     disabled={readOnly}
-                    onClick={() => setAnswer(item.id, o.id)}
+                    onClick={(e) => {
+                      if (a !== o.id) stamp(item.id, e.currentTarget);
+                      setAnswer(item.id, o.id);
+                    }}
                     style={a === o.id ? { background: o.color, color: 'var(--paper)' } : undefined}
                   >
                     <span aria-hidden>{o.glyph}</span>
@@ -196,7 +270,7 @@ export function Form({ inspection, onBack, onChanged }: { inspection: Inspection
               </div>
               {a === 'nok' && (
                 <>
-                  {itemFindings.map((f) => <FindingRow key={f.id} f={f} />)}
+                  {itemFindings.map(findingRow)}
                   {!readOnly && (
                     <button type="button" className="btn btn-danger btn-sm mt-3 w-full !border-dashed" onClick={() => setEditing(draft(item.id))}>
                       + Registrar hallazgo
@@ -210,7 +284,7 @@ export function Form({ inspection, onBack, onChanged }: { inspection: Inspection
 
         <li className="row py-4">
           <p className="label !text-ink">Hallazgos generales</p>
-          {general.map((f) => <FindingRow key={f.id} f={f} />)}
+          {general.map(findingRow)}
           {!readOnly && (
             <button type="button" className="btn btn-sm mt-3 w-full !border-dashed" onClick={() => setEditing(draft())}>
               + Hallazgo general
@@ -226,6 +300,7 @@ export function Form({ inspection, onBack, onChanged }: { inspection: Inspection
               Todo cumple
             </button>
             <button
+              ref={doneBtn}
               type="button"
               className="btn btn-primary"
               disabled={remaining > 0}
@@ -256,6 +331,6 @@ export function Form({ inspection, onBack, onChanged }: { inspection: Inspection
           }}
         />
       )}
-    </>
+    </div>
   );
 }
