@@ -17,6 +17,35 @@ const TABS = [
   { id: 'data', label: 'Datos' },
 ] as const;
 
+/*
+  Símbolo "Visor" (diseñado en Claude Design; fuente en brand/logo.svg): esquinas de encuadre
+  (mirar en terreno) y un visto (dejar constancia). Toma los colores del tema. Al abrir la app,
+  el encuadre se cierra y el visto se traza una vez (DrawSVG).
+*/
+function Logo() {
+  const ref = useRef<SVGSVGElement>(null);
+  useGSAP(
+    () => {
+      if (prefersReduced()) return;
+      gsap
+        .timeline({ delay: 0.1 })
+        .from('[data-corner]', { drawSVG: '50% 50%', duration: DUR.enter, stagger: 0.04 })
+        .from('[data-check]', { drawSVG: '0%', duration: DUR.enter }, '-=0.12');
+    },
+    { scope: ref },
+  );
+  const corners = ['M14 25V19a5 5 0 0 1 5-5h6', 'M39 14h6a5 5 0 0 1 5 5v6', 'M50 39v6a5 5 0 0 1-5 5h-6', 'M25 50h-6a5 5 0 0 1-5-5v-6'];
+  return (
+    <svg ref={ref} viewBox="0 0 64 64" className="size-9" aria-hidden fill="none" stroke="var(--on-hi)" strokeLinecap="round" strokeLinejoin="round">
+      <rect width="64" height="64" rx="16" fill="var(--hi)" stroke="none" />
+      {corners.map((d) => (
+        <path key={d} data-corner d={d} strokeWidth="4.5" />
+      ))}
+      <path data-check d="M22 32.5l7 7 13.5-14" strokeWidth="5.5" />
+    </svg>
+  );
+}
+
 function Shell() {
   const [view, setView] = useState<View>({ name: 'home' });
   const [list, setList] = useState<Inspection[]>([]);
@@ -103,10 +132,10 @@ function Shell() {
       {view.name !== 'form' && (
         <div className="flex items-center justify-between gap-2 px-4 pt-4">
           <div className="flex items-center gap-2.5">
-            <span aria-hidden className="grid size-8 place-items-center rounded-[10px] bg-hi font-display text-lg font-bold leading-none text-[var(--on-hi)]">
-              H
+            <Logo />
+            <span className="display text-xl">
+              Inspecta<span className="text-hi">HSEC</span>
             </span>
-            <span className="display text-xl">InspectaHSEC</span>
           </div>
           <div className="flex items-center gap-2">
             <span role="status" className="flex items-center gap-1.5 rounded-full border border-line bg-paper px-2.5 py-1 font-mono text-[11px] uppercase">

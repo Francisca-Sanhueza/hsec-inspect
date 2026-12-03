@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="InspectaHSEC">
+  <!-- Símbolo "Visor": esquinas de encuadre (mirar en terreno) y un visto (dejar constancia). -->
+  <rect width="64" height="64" rx="16" fill="#4b3cfa"/>
+  <path d="M14 25V19a5 5 0 0 1 5-5h6M39 14h6a5 5 0 0 1 5 5v6M50 39v6a5 5 0 0 1-5 5h-6M25 50h-6a5 5 0 0 1-5-5v-6" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M22 32.5l7 7 13.5-14" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
