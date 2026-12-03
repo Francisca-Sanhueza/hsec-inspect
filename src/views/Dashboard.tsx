@@ -5,14 +5,13 @@ import { templateById } from '../lib/templates';
 import { summarize } from '../lib/kpi';
 import { BigCompliance, Header, SeverityBadge, Stat, fmtPct, fmtShort } from '../components/ui';
 import { HBars, SeverityBar, TrendChart } from '../components/Charts';
-import { DUR, MOTION, gsap, useGSAP } from '../lib/motion';
+import { DUR, MOTION, ScrollTrigger, gsap, useGSAP } from '../lib/motion';
 
 function Block({ id, title, children }: { id: string; title: string; children: ReactNode }) {
   return (
-    <section data-reveal className="mt-8" aria-labelledby={id}>
-      <h2 id={id} className="label mb-2 flex items-center gap-3 !text-ink">
+    <section data-block className="mt-5 rounded-2xl border border-line bg-paper p-4" aria-labelledby={id}>
+      <h2 id={id} className="label mb-3 !text-ink">
         {title}
-        <span aria-hidden className="h-px flex-1 bg-rule" />
       </h2>
       {children}
     </section>
@@ -24,20 +23,26 @@ export function Dashboard({ inspections, onLoadDemo, onOpen }: { inspections: In
   const root = useRef<HTMLDivElement>(null);
 
   /*
-    Coreografía del panel en una sola línea de tiempo:
-    1) los bloques entran escalonados, 2) con un leve traslape las barras "se llenan" desde su base
-    (horizontales desde la izquierda, columnas desde abajo). Las cifras cuentan solas (CountUp).
+    Coreografía del panel:
+    1) arriba (anillo y cifras) entra de inmediato; el anillo se dibuja y las cifras cuentan solas.
+    2) cada bloque de abajo espera a aparecer en pantalla (ScrollTrigger, una sola vez): entra y
+       luego sus barras "se llenan" desde la base (horizontales desde la izquierda, columnas desde abajo).
   */
   useGSAP(
     () => {
       if (!root.current) return; // estado vacío: sin datos que animar (y sin scope, los selectores serían globales)
       const mm = gsap.matchMedia();
       mm.add(MOTION.motion, () => {
-        gsap
-          .timeline()
-          .from('[data-reveal]', { y: 10, autoAlpha: 0, stagger: 0.06, clearProps: 'transform,opacity,visibility' })
-          .from('[data-bar-x]', { scaleX: 0, transformOrigin: 'left center', duration: DUR.data, stagger: 0.03 }, 0.12)
-          .from('[data-bar-y]', { scaleY: 0, transformOrigin: '50% 100%', duration: DUR.data, stagger: 0.05 }, '<0.1');
+        gsap.from('[data-reveal]', { y: 12, autoAlpha: 0, stagger: 0.07, clearProps: 'transform,opacity,visibility' });
+        gsap.utils.toArray<HTMLElement>('[data-block]').forEach((block) => {
+          gsap
+            .timeline({ scrollTrigger: { trigger: block, start: 'top 90%', once: true } })
+            .from(block, { y: 24, autoAlpha: 0, duration: DUR.enter, clearProps: 'transform,opacity,visibility' })
+            .from(block.querySelectorAll('[data-bar-x]'), { scaleX: 0, transformOrigin: 'left center', duration: DUR.data, stagger: 0.04 }, 0.1)
+            .from(block.querySelectorAll('[data-bar-y]'), { scaleY: 0, transformOrigin: '50% 100%', duration: DUR.data, stagger: 0.05 }, 0.1);
+        });
+        // Las posiciones dependen de fuentes y del anillo: recalcular cuando todo cargó.
+        document.fonts?.ready.then(() => ScrollTrigger.refresh());
       });
     },
     { scope: root, dependencies: [s.inspections], revertOnUpdate: true },
@@ -47,8 +52,8 @@ export function Dashboard({ inspections, onLoadDemo, onOpen }: { inspections: In
     return (
       <>
         <Header title="Panel" sub="Indicadores calculados en tu dispositivo." />
-        <div className="mx-4 border-[1.5px] border-dashed border-rule p-5">
-          <p className="display text-3xl uppercase">Aún no hay datos</p>
+        <div className="mx-4 rounded-2xl border border-dashed border-line bg-paper p-5">
+          <p className="display text-2xl">Aún no hay datos</p>
           <p className="mt-2 text-sm text-muted">Completa una inspección o carga datos de ejemplo para ver el panel.</p>
           <button type="button" className="btn btn-primary mt-4" onClick={onLoadDemo}>
             Cargar datos de ejemplo
@@ -77,7 +82,7 @@ export function Dashboard({ inspections, onLoadDemo, onOpen }: { inspections: In
           </p>
         </div>
 
-        <div data-reveal className="mt-6 grid grid-cols-3 divide-x divide-line border-y-2 border-rule">
+        <div data-reveal className="mt-6 grid grid-cols-3 divide-x divide-line rounded-2xl border border-line bg-paper">
           <Stat label="Inspecciones" value={s.inspections} />
           <Stat label="Abiertos" value={s.openFindings} tone={s.openFindings ? 'var(--warn)' : undefined} />
           <Stat label="Críticos" value={s.criticalOpen} tone={s.criticalOpen ? 'var(--bad)' : 'var(--ok)'} />

@@ -102,22 +102,22 @@ function Shell() {
       {/* Barra superior: marca, conexión y tema */}
       {view.name !== 'form' && (
         <div className="flex items-center justify-between gap-2 px-4 pt-4">
-          <div className="flex items-center gap-2">
-            <span aria-hidden className="grid size-7 place-items-center border-[1.5px] border-rule bg-hi font-display text-lg font-bold leading-none text-[var(--on-hi)]" style={{ borderRadius: 3 }}>
+          <div className="flex items-center gap-2.5">
+            <span aria-hidden className="grid size-8 place-items-center rounded-[10px] bg-hi font-display text-lg font-bold leading-none text-[var(--on-hi)]">
               H
             </span>
-            <span className="display text-xl uppercase tracking-wide">InspectaHSEC</span>
+            <span className="display text-xl">InspectaHSEC</span>
           </div>
           <div className="flex items-center gap-2">
-            <span role="status" className="flex items-center gap-1.5 border-[1.5px] border-rule px-2 py-1 font-mono text-[11px] uppercase" style={{ borderRadius: 2 }}>
-              <span aria-hidden className="size-2" style={{ background: online ? 'var(--ok)' : 'var(--warn)', borderRadius: online ? 99 : 0 }} />
+            <span role="status" className="flex items-center gap-1.5 rounded-full border border-line bg-paper px-2.5 py-1 font-mono text-[11px] uppercase">
+              <span aria-hidden className="size-2 rounded-full" style={{ background: online ? 'var(--ok)' : 'var(--warn)' }} />
               {online ? 'En línea' : 'Sin conexión'}
             </span>
             <button
               type="button"
               onClick={toggle}
-              className="btn btn-sm !min-h-9 !w-9 !p-0"
-              aria-label={theme === 'light' ? 'Cambiar a tema nocturno' : 'Cambiar a tema papel (para sol)'}
+              className="btn btn-sm !min-h-9 !w-9 !rounded-full !p-0"
+              aria-label={theme === 'light' ? 'Cambiar a tema nocturno' : 'Cambiar a tema claro (para sol)'}
             >
               <svg viewBox="0 0 24 24" className="size-[18px]" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="square" aria-hidden>
                 {theme === 'light' ? <path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z" /> : <path d="M12 4V2m0 20v-2M4 12H2m20 0h-2M5.6 5.6 4.2 4.2m15.6 15.6-1.4-1.4M18.4 5.6l1.4-1.4M4.2 19.8l1.4-1.4M12 17a5 5 0 1 0 0-10 5 5 0 0 0 0 10z" />}
@@ -127,24 +127,30 @@ function Shell() {
         </div>
       )}
 
-      <main ref={mainRef} className="flex-1 pb-24 outline-none" id="main" tabIndex={-1}>
+      <main ref={mainRef} className="flex-1 pb-28 outline-none" id="main" tabIndex={-1}>
         {view.name === 'home' && <Home inspections={list} onOpen={open} onCreate={create} onLoadDemo={loadDemo} />}
         {view.name === 'form' && <Form key={view.inspection.id} inspection={view.inspection} onBack={() => go({ name: 'home' })} onChanged={refresh} />}
         {view.name === 'dashboard' && <Dashboard inspections={list} onLoadDemo={loadDemo} onOpen={open} />}
         {view.name === 'data' && <Data inspections={list} onChanged={refresh} onLoadDemo={loadDemo} />}
       </main>
 
-      <nav aria-label="Principal" className="fixed inset-x-0 bottom-0 z-40 border-t-2 border-rule bg-bg" style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}>
-        <ul ref={tabsRef} className="relative mx-auto grid max-w-xl grid-cols-3">
-          {/* Indicador de pestaña: un solo bloque amarillo que se desliza a la pestaña activa (GSAP). */}
-          <li aria-hidden ref={indicator} className="pointer-events-none absolute inset-y-0 left-0 w-1/3 bg-hi" style={{ transform: `translateX(${firstIndex.current * 100}%)` }} />
+      {/* Barra flotante: se separa del borde y del contenido, como una pieza propia. */}
+      <nav aria-label="Principal" className="fixed inset-x-3 bottom-3 z-40 mx-auto max-w-xl" style={{ marginBottom: 'env(safe-area-inset-bottom)' }}>
+        <ul ref={tabsRef} className="relative grid grid-cols-3 rounded-[20px] border border-line bg-paper p-1" style={{ boxShadow: 'var(--shadow)' }}>
+          {/* Indicador de pestaña: un solo bloque índigo que se desliza a la pestaña activa (GSAP). */}
+          <li
+            aria-hidden
+            ref={indicator}
+            className="pointer-events-none absolute inset-y-1 left-1 rounded-2xl bg-hi"
+            style={{ width: 'calc((100% - 8px) / 3)', transform: `translateX(${firstIndex.current * 100}%)` }}
+          />
           {TABS.map((t, n) => (
-            <li key={t.id} className={`relative ${n ? 'border-l border-line' : ''}`}>
+            <li key={t.id} className="relative">
               <button
                 type="button"
                 aria-current={tab === t.id ? 'page' : undefined}
                 onClick={() => go({ name: t.id })}
-                className="display flex min-h-16 w-full flex-col items-start justify-between px-3 py-2 text-left text-xl uppercase text-muted aria-[current=page]:text-[var(--on-hi)]"
+                className="display flex min-h-14 w-full flex-col items-start justify-center gap-1 rounded-2xl px-3 text-left text-base text-muted transition-colors aria-[current=page]:text-[var(--on-hi)]"
               >
                 <span className="font-mono text-[10px] font-medium tracking-wider">{String(n + 1).padStart(2, '0')}</span>
                 {t.label}

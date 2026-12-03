@@ -4,7 +4,7 @@ import { SEVERITIES } from '../lib/types';
 import { templateById } from '../lib/templates';
 import { deletePhoto, getPhoto, saveInspection, savePhoto, uid } from '../lib/db';
 import { shrinkImage } from '../lib/image';
-import { Sheet, SeverityBadge, fmtDate, useToast } from '../components/ui';
+import { Segmented, Sheet, SeverityBadge, fmtDate, useToast } from '../components/ui';
 import { DUR, EASE, gsap, prefersReduced, useGSAP } from '../lib/motion';
 
 const ANSWERS: { id: Answer; label: string; glyph: string; color: string }[] = [
@@ -26,7 +26,7 @@ function Photo({ id }: { id: string }) {
       if (u) URL.revokeObjectURL(u);
     };
   }, [id]);
-  return url ? <img src={url} alt="Foto del hallazgo" className="mt-2 max-h-48 w-full border-[1.5px] border-rule object-cover" /> : null;
+  return url ? <img src={url} alt="Foto del hallazgo" className="mt-2 max-h-48 w-full rounded-xl border border-line object-cover" /> : null;
 }
 
 /** Hoja inferior para crear o editar un hallazgo. */
@@ -54,13 +54,12 @@ function FindingSheet({ initial, onSave, onClose }: { initial: Finding; onSave: 
       <textarea id="fd" className="field mt-1 min-h-28" value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} placeholder="¿Qué viste y dónde?" />
 
       <p className="label mb-1.5 mt-4" id="sev-l">Severidad</p>
-      <div className="seg" role="radiogroup" aria-labelledby="sev-l">
-        {SEVERITIES.map((s) => (
-          <button key={s.id} type="button" role="radio" aria-checked={f.severity === s.id} onClick={() => setF({ ...f, severity: s.id })}>
-            {s.label}
-          </button>
-        ))}
-      </div>
+      <Segmented
+        labelledBy="sev-l"
+        value={f.severity}
+        onChange={(id) => setF({ ...f, severity: id })}
+        options={SEVERITIES.map((s) => ({ id: s.id, label: s.label }))}
+      />
 
       {f.photoId && <Photo id={f.photoId} />}
       <input ref={fileRef} type="file" accept="image/*" capture="environment" className="sr-only" aria-label="Tomar o elegir foto" onChange={(e) => pick(e.target.files?.[0])} />
@@ -193,7 +192,7 @@ export function Form({ inspection, onBack, onChanged }: { inspection: Inspection
   // Función de render (no componente interno): un componente definido dentro de Form sería un tipo
   // nuevo en cada render y React desmontaría las filas, recargando sus fotos en cada tecla.
   const findingRow = (f: Finding) => (
-    <div key={f.id} data-finding={f.id} className="mt-3 border-l-4 border-rule bg-[color-mix(in_srgb,var(--hi)_10%,var(--paper))] p-3">
+    <div key={f.id} data-finding={f.id} className="mt-3 rounded-xl border border-line bg-[var(--hi-soft)] p-3">
       <div className="flex items-center justify-between gap-2">
         <SeverityBadge s={f.severity} />
         {!readOnly && (
@@ -213,7 +212,7 @@ export function Form({ inspection, onBack, onChanged }: { inspection: Inspection
   return (
     <div ref={root}>
       {/* Barra superior fija con avance */}
-      <div className="sticky top-0 z-20 border-b-2 border-rule bg-bg px-4 pb-3 pt-4">
+      <div className="sticky top-0 z-20 border-b border-line bg-bg/90 px-4 pb-3 pt-4 backdrop-blur">
         <div className="flex items-center gap-3">
           <button type="button" className="btn btn-ghost btn-sm !px-2" onClick={onBack} aria-label="Volver a inspecciones">
             <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
@@ -221,7 +220,7 @@ export function Form({ inspection, onBack, onChanged }: { inspection: Inspection
             </svg>
           </button>
           <div className="min-w-0 flex-1">
-            <h1 className="display truncate text-[1.7rem] uppercase">{tpl.name}</h1>
+            <h1 className="display truncate text-[1.6rem]">{tpl.name}</h1>
             <p className="truncate text-xs text-muted">{insp.site} · {fmtDate(insp.date)} · {insp.inspector}</p>
           </div>
           <span ref={savedRef} className="inline-block shrink-0 font-mono text-xs" aria-live="polite" style={{ color: saved ? 'var(--ok)' : 'var(--muted)' }}>
@@ -229,9 +228,9 @@ export function Form({ inspection, onBack, onChanged }: { inspection: Inspection
           </span>
         </div>
         <div className="mt-3 flex items-center gap-3">
-          <div className="h-3 flex-1 border-[1.5px] border-rule bg-paper" role="progressbar" aria-valuenow={answered} aria-valuemin={0} aria-valuemax={total} aria-label="Ítems respondidos">
+          <div className="h-2.5 flex-1 overflow-hidden rounded-full bg-line" role="progressbar" aria-valuenow={answered} aria-valuemin={0} aria-valuemax={total} aria-label="Ítems respondidos">
             {/* Valor inicial fijo: después solo GSAP escribe el transform (si React lo hiciera, pisaría la animación). */}
-            <div ref={bar} className="h-full origin-left bg-hi" style={{ transform: `scaleX(${initialPct.current / 100})` }} />
+            <div ref={bar} className="h-full origin-left rounded-full bg-hi" style={{ transform: `scaleX(${initialPct.current / 100})` }} />
           </div>
           <span className="font-mono text-xs">{answered}/{total}</span>
         </div>
@@ -244,29 +243,31 @@ export function Form({ inspection, onBack, onChanged }: { inspection: Inspection
           const itemFindings = insp.findings.filter((f) => f.itemId === item.id);
           return (
             <li key={item.id} className="row relative py-4 pl-4">
-              <span aria-hidden data-accent={item.id} className="absolute inset-y-3 left-0 w-1.5 transition-colors" style={{ background: accent }} />
+              <span aria-hidden data-accent={item.id} className="absolute inset-y-3 left-0 w-1 rounded-full transition-colors" style={{ background: accent }} />
               <p className="text-[15px] leading-snug">
                 <span className="mr-2 font-mono text-xs font-medium text-muted">{String(idx + 1).padStart(2, '0')}</span>
                 {item.text}
               </p>
-              <div className="seg mt-3" role="radiogroup" aria-label={item.text}>
-                {ANSWERS.map((o) => (
-                  <button
-                    key={o.id}
-                    type="button"
-                    role="radio"
-                    aria-checked={a === o.id}
-                    disabled={readOnly}
-                    onClick={(e) => {
-                      if (a !== o.id) stamp(item.id, e.currentTarget);
-                      setAnswer(item.id, o.id);
-                    }}
-                    style={a === o.id ? { background: o.color, color: 'var(--paper)' } : undefined}
-                  >
-                    <span aria-hidden>{o.glyph}</span>
-                    {o.label}
-                  </button>
-                ))}
+              <div className="mt-3">
+                <Segmented<Answer>
+                  label={item.text}
+                  value={a}
+                  disabled={readOnly}
+                  onChange={(id, el) => {
+                    if (a !== id) stamp(item.id, el);
+                    setAnswer(item.id, id);
+                  }}
+                  options={ANSWERS.map((o) => ({
+                    id: o.id,
+                    color: o.color,
+                    label: (
+                      <>
+                        <span aria-hidden>{o.glyph}</span>
+                        {o.label}
+                      </>
+                    ),
+                  }))}
+                />
               </div>
               {a === 'nok' && (
                 <>
@@ -294,7 +295,7 @@ export function Form({ inspection, onBack, onChanged }: { inspection: Inspection
       </ol>
 
       {!readOnly && (
-        <div className="sticky bottom-16 z-20 border-t-2 border-rule bg-bg px-4 py-3">
+        <div className="sticky bottom-[5.5rem] z-20 mx-3 rounded-[20px] border border-line bg-paper/95 px-3 py-3 backdrop-blur">
           <div className="grid grid-cols-[auto_1fr] gap-2">
             <button type="button" className="btn" onClick={allOk} disabled={remaining === 0} title="Marca como cumple los ítems sin responder">
               Todo cumple

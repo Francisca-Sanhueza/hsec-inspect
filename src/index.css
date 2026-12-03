@@ -1,15 +1,16 @@
 @import 'tailwindcss';
 
 /*
-  Lenguaje visual: "hoja de inspección".
-  Papel + tinta, un solo amarillo de alta visibilidad, filas con líneas finas (sin tarjetas),
-  esquinas casi rectas y tipografía de señalética. El estado nunca depende solo del color:
-  siempre lleva un símbolo (✓ ✕ –) o una palabra.
+  Lenguaje visual: "Índigo de señal".
+  Base fría casi blanca, tinta azul noche y un solo color de marca (índigo eléctrico) para la
+  acción principal y el foco. Los estados (cumple, observación, crítico) tienen colores propios
+  que nunca se usan como marca, y siempre van con símbolo o palabra: nunca dependen solo del color.
+  Superficies con líneas finas y esquinas suaves; los datos en Space Grotesk con cifras tabulares.
 */
 
 @theme inline {
-  --font-display: 'Barlow Condensed', 'Arial Narrow', sans-serif;
-  --font-sans: 'IBM Plex Sans', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-display: 'Space Grotesk Variable', 'Segoe UI', sans-serif;
+  --font-sans: 'Inter Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
   --font-mono: 'IBM Plex Mono', ui-monospace, Menlo, Consolas, monospace;
   --color-bg: var(--bg);
   --color-paper: var(--paper);
@@ -27,34 +28,39 @@
 /* ---------- Tokens ---------- */
 :root {
   color-scheme: light;
-  --bg: #efece3; /* papel */
-  --paper: #f8f6ef; /* hoja */
-  --line: #cfcabb; /* línea fina */
-  --rule: #15130e; /* línea de tinta */
-  --ink: #15130e;
-  --muted: #5f5a4b;
-  --hi: #ffd400; /* amarillo de seguridad: único color de marca */
-  --on-hi: #15130e;
-  --ok: #1f6b3a;
-  --bad: #b3261e;
-  --warn: #8a5a00;
-  --info: #24508f;
-  --scrim: rgba(21, 19, 14, 0.5);
+  --bg: #f4f5f8; /* base */
+  --paper: #ffffff; /* superficie */
+  --line: #dfe2ea; /* línea fina */
+  --rule: #2a3347; /* línea fuerte y rellenos neutros */
+  --ink: #0e1525; /* texto */
+  --muted: #5b6475; /* texto secundario (5,6:1 sobre la base) */
+  --hi: #4b3cfa; /* índigo de señal: único color de marca */
+  --on-hi: #ffffff; /* 6,3:1 sobre el índigo */
+  --hi-soft: color-mix(in srgb, var(--hi) 10%, var(--paper));
+  --ok: #13795b;
+  --bad: #c4291c;
+  --warn: #9a5b00;
+  --info: #1f5fbf;
+  --scrim: rgba(14, 21, 37, 0.45);
+  --shadow: 0 1px 2px rgba(14, 21, 37, 0.06), 0 8px 24px rgba(14, 21, 37, 0.08);
 }
-/* Noche: fondo casi negro cálido, mismo amarillo. */
+/* Noche: azul casi negro, el índigo se aclara para mantener contraste. */
 :root[data-theme='dark'] {
   color-scheme: dark;
-  --bg: #121110;
-  --paper: #1a1917;
-  --line: #34312b;
-  --rule: #ece8dc;
-  --ink: #ece8dc;
-  --muted: #a39d8b;
-  --ok: #67c58a;
-  --bad: #ff7b70;
-  --warn: #e3b04a;
-  --info: #8fb2ee;
-  --scrim: rgba(0, 0, 0, 0.62);
+  --bg: #0b0e16;
+  --paper: #131826;
+  --line: #262e42;
+  --rule: #c9cfdd;
+  --ink: #e8eaf2;
+  --muted: #9aa3b8;
+  --hi: #8f86ff;
+  --on-hi: #0b0e16;
+  --ok: #4fd1a1;
+  --bad: #ff7a6e;
+  --warn: #f0b44c;
+  --info: #8db4ff;
+  --scrim: rgba(0, 0, 0, 0.6);
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 10px 30px rgba(0, 0, 0, 0.45);
 }
 
 html,
@@ -74,7 +80,7 @@ body {
 :focus-visible {
   outline: 3px solid var(--hi);
   outline-offset: 2px;
-  box-shadow: 0 0 0 5px var(--rule);
+  border-radius: 6px;
 }
 ::selection {
   background: var(--hi);
@@ -110,20 +116,20 @@ body {
   }
   .display {
     font-family: var(--font-display);
-    font-weight: 700;
-    line-height: 0.95;
-    letter-spacing: -0.005em;
+    font-weight: 600;
+    line-height: 1;
+    letter-spacing: -0.03em;
   }
   .num {
     font-family: var(--font-display);
     font-weight: 600;
+    letter-spacing: -0.03em;
     font-variant-numeric: tabular-nums;
   }
-  /* Hoja: superficie plana con borde de tinta, sin sombra. */
   .sheet-card {
     background: var(--paper);
-    border: 1.5px solid var(--rule);
-    border-radius: 4px;
+    border: 1px solid var(--line);
+    border-radius: 16px;
   }
   .btn {
     display: inline-flex;
@@ -132,36 +138,39 @@ body {
     gap: 0.5rem;
     min-height: 3rem; /* área táctil cómoda con guantes o en movimiento */
     padding: 0 1.1rem;
-    border-radius: 4px;
-    border: 1.5px solid var(--rule);
+    border-radius: 12px;
+    border: 1px solid var(--line);
     background: var(--paper);
     color: var(--ink);
     font-family: var(--font-display);
-    font-size: 1.1rem;
-    font-weight: 700;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
+    font-size: 1rem;
+    font-weight: 600;
+    letter-spacing: -0.01em;
     cursor: pointer;
     transition:
       transform 0.1s,
-      background 0.15s;
+      background 0.15s,
+      border-color 0.15s;
+  }
+  .btn:hover:not(:disabled) {
+    border-color: color-mix(in srgb, var(--hi) 45%, var(--line));
   }
   .btn:active:not(:disabled) {
-    transform: translateY(1px);
+    transform: scale(0.98);
   }
   .btn:disabled {
-    opacity: 0.4;
+    opacity: 0.45;
     cursor: not-allowed;
   }
   .btn-primary {
     background: var(--hi);
     color: var(--on-hi);
-    border-color: var(--rule);
-    box-shadow: 3px 3px 0 var(--rule);
+    border-color: transparent;
+    box-shadow: 0 6px 18px color-mix(in srgb, var(--hi) 30%, transparent);
   }
-  .btn-primary:active:not(:disabled) {
-    box-shadow: 1px 1px 0 var(--rule);
-    transform: translate(2px, 2px);
+  .btn-primary:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--hi) 88%, var(--ink));
+    border-color: transparent;
   }
   .btn-ghost {
     background: transparent;
@@ -169,67 +178,71 @@ body {
   }
   .btn-danger {
     color: var(--bad);
-    border-color: var(--bad);
+    border-color: color-mix(in srgb, var(--bad) 40%, transparent);
     background: transparent;
   }
   .btn-sm {
     min-height: 2.5rem;
     padding: 0 0.8rem;
-    font-size: 0.95rem;
+    font-size: 0.9rem;
+    border-radius: 10px;
   }
   .field {
     width: 100%;
     min-height: 3rem;
-    border-radius: 3px;
-    border: 0;
-    border-bottom: 2px solid var(--rule);
-    background: color-mix(in srgb, var(--hi) 9%, var(--paper));
+    border-radius: 12px;
+    border: 1px solid var(--line);
+    background: var(--paper);
     color: var(--ink);
-    padding: 0.6rem 0.75rem;
+    padding: 0.6rem 0.8rem;
     font: inherit;
+    transition: border-color 0.15s;
+  }
+  .field:focus-visible {
+    border-color: var(--hi);
   }
   .field::placeholder {
     color: var(--muted);
   }
-  /* Control segmentado: tres botones cuadrados pegados, el activo se rellena. */
+  /* Control segmentado: el indicador (fondo de la opción activa) se desliza con GSAP. */
   .seg {
+    position: relative;
     display: grid;
     grid-auto-flow: column;
     grid-auto-columns: 1fr;
-    border: 1.5px solid var(--rule);
-    border-radius: 4px;
-    overflow: hidden;
+    padding: 4px;
+    border: 1px solid var(--line);
+    border-radius: 14px;
     background: var(--paper);
   }
+  .seg-indicator {
+    position: absolute;
+    inset-block: 4px;
+    left: 4px;
+    border-radius: 10px;
+    pointer-events: none;
+  }
   .seg > button {
-    min-height: 2.75rem;
+    position: relative;
+    min-height: 2.6rem;
     border: 0;
-    border-right: 1.5px solid var(--rule);
+    border-radius: 10px;
     background: transparent;
     color: var(--ink);
     font-family: var(--font-display);
-    font-size: 1.05rem;
-    font-weight: 700;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
+    font-size: 0.95rem;
+    font-weight: 600;
     cursor: pointer;
     display: flex;
     align-items: center;
     justify-content: center;
     gap: 0.35rem;
-  }
-  .seg > button:last-child {
-    border-right: 0;
-  }
-  .seg > button[aria-pressed='true'],
-  .seg > button[aria-checked='true'] {
-    background: var(--rule);
-    color: var(--bg);
+    transition: color 0.15s;
   }
   .seg > button:disabled {
     cursor: default;
   }
-  /* Fila de lista: línea fina entre filas, sin tarjeta. */
+  /* Fila de lista: línea fina entre filas. */
   .row {
     border-top: 1px solid var(--line);
   }
@@ -251,11 +264,27 @@ body {
     max-width: 36rem;
     max-height: 92dvh;
     overflow-y: auto;
-    border-radius: 6px 6px 0 0;
+    border-radius: 24px 24px 0 0;
     background: var(--paper);
-    border: 2px solid var(--rule);
+    border: 1px solid var(--line);
     border-bottom: 0;
-    border-top: 6px solid var(--hi);
-    padding: 1rem 1rem calc(1rem + env(safe-area-inset-bottom));
+    box-shadow: var(--shadow);
+    padding: 0.5rem 1rem calc(1rem + env(safe-area-inset-bottom));
+  }
+  /* Asa para arrastrar la hoja hacia abajo (Draggable); con teclado se cierra con Escape. */
+  .sheet-handle {
+    display: grid;
+    place-items: center;
+    height: 1.5rem;
+    margin: 0 -1rem 0.25rem;
+    cursor: grab;
+    touch-action: none;
+  }
+  .sheet-handle::before {
+    content: '';
+    width: 2.5rem;
+    height: 4px;
+    border-radius: 99px;
+    background: var(--line);
   }
 }

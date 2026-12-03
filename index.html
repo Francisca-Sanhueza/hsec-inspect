@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>InspectaHSEC · Inspecciones en terreno, también sin conexión</title>
     <meta name="description" content="PWA para registrar inspecciones HSEC en terreno: funciona sin conexión, guarda hallazgos con foto y calcula indicadores. Proyecto de portafolio con datos de ejemplo." />
-    <meta name="theme-color" content="#efece3" />
+    <meta name="theme-color" content="#f4f5f8" />
     <link rel="manifest" href="./manifest.webmanifest" />
     <link rel="canonical" href="https://hsec-inspect.vercel.app/" />
     <link rel="icon" href="./favicon.ico" sizes="32x32" />
@@ -18,7 +18,7 @@
       try {
         var t = localStorage.getItem('theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
         document.documentElement.setAttribute('data-theme', t);
-        document.querySelector('meta[name=theme-color]').setAttribute('content', t === 'dark' ? '#121110' : '#efece3');
+        document.querySelector('meta[name=theme-color]').setAttribute('content', t === 'dark' ? '#0b0e16' : '#f4f5f8');
       } catch (e) {}
     </script>
   </head>

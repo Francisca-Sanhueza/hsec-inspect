@@ -1,8 +1,8 @@
 import { useMemo, useRef, useState } from 'react';
-import { useReveal } from '../lib/motion';
+import { DUR, EASE, Flip, gsap, prefersReduced, useGSAP, useReveal } from '../lib/motion';
 import type { Inspection } from '../lib/types';
 import { TEMPLATES, templateById } from '../lib/templates';
-import { Header, Sheet, fmtPct, toneOf } from '../components/ui';
+import { Header, Segmented, Sheet, fmtPct, toneOf } from '../components/ui';
 import { compliance } from '../lib/kpi';
 
 type Filter = 'todas' | 'curso' | 'completadas';
@@ -49,40 +49,61 @@ export function Home({
 
   const close = () => setCreating(false);
   const root = useRef<HTMLDivElement>(null);
-  // La lista entra escalonada al abrir la vista y otra vez al cambiar de filtro (confirma el cambio).
-  useReveal(root, [filter, inspections.length > 0]);
+  // La lista entra escalonada al abrir la vista.
+  useReveal(root, [inspections.length > 0]);
+
+  // Al filtrar, Flip: se guarda dónde estaba cada fila, React cambia la lista y las filas que siguen
+  // viajan a su nuevo lugar; las que aparecen entran desde abajo. Se ve qué cambió, no un salto.
+  const flipState = useRef<ReturnType<typeof Flip.getState> | null>(null);
+  const pickFilter = (id: Filter) => {
+    if (id === filter) return;
+    if (!prefersReduced() && root.current) flipState.current = Flip.getState(root.current.querySelectorAll('[data-flip-id]'));
+    setFilter(id);
+  };
+  useGSAP(
+    () => {
+      const state = flipState.current;
+      flipState.current = null;
+      if (!state || !root.current) return;
+      Flip.from(state, {
+        targets: root.current.querySelectorAll('[data-flip-id]'),
+        duration: DUR.enter,
+        ease: EASE.out,
+        onEnter: (els) => gsap.fromTo(els, { autoAlpha: 0, y: 14 }, { autoAlpha: 1, y: 0, duration: DUR.enter, stagger: 0.02 }),
+      });
+    },
+    { dependencies: [filter], scope: root },
+  );
 
   return (
     <div ref={root}>
       <Header title="Inspecciones" sub="Funciona sin conexión. Los datos quedan en tu dispositivo." />
 
       <div className="px-4">
-        <button type="button" className="btn btn-primary w-full !min-h-14 !text-xl" onClick={() => setCreating(true)}>
+        <button type="button" className="btn btn-primary w-full !min-h-14 !text-lg" onClick={() => setCreating(true)}>
           + Nueva inspección
         </button>
       </div>
 
       {inspections.length > 0 && (
         <div className="mt-5 px-4">
-          <div className="seg" role="group" aria-label="Filtrar inspecciones">
-            {(
-              [
-                ['todas', `Todas ${inspections.length}`],
-                ['curso', `En curso ${drafts.length}`],
-                ['completadas', `Listas ${inspections.length - drafts.length}`],
-              ] as const
-            ).map(([id, label]) => (
-              <button key={id} type="button" aria-pressed={filter === id} onClick={() => setFilter(id)}>
-                {label}
-              </button>
-            ))}
-          </div>
+          <Segmented<Filter>
+            mode="pressed"
+            label="Filtrar inspecciones"
+            value={filter}
+            onChange={pickFilter}
+            options={[
+              { id: 'todas', label: `Todas ${inspections.length}` },
+              { id: 'curso', label: `En curso ${drafts.length}` },
+              { id: 'completadas', label: `Listas ${inspections.length - drafts.length}` },
+            ]}
+          />
         </div>
       )}
 
       {inspections.length === 0 && (
-        <div data-reveal className="mx-4 mt-6 border-[1.5px] border-dashed border-rule p-5">
-          <p className="display text-3xl uppercase">Sin inspecciones</p>
+        <div data-reveal className="mx-4 mt-6 rounded-2xl border border-dashed border-line bg-paper p-5">
+          <p className="display text-2xl">Sin inspecciones</p>
           <p className="mt-2 text-sm text-muted">Crea la primera, o carga datos de ejemplo (100 % sintéticos) para recorrer la app.</p>
           <button type="button" className="btn mt-4" onClick={onLoadDemo}>
             Cargar datos de ejemplo
@@ -93,17 +114,17 @@ export function Home({
       <div className="mt-6 space-y-6 px-4 pb-4">
         {groups.map(([label, list]) => (
           <section key={label} aria-label={label}>
-            <h2 className="label mb-1 first-letter:uppercase">{label}</h2>
+            <h2 data-flip-id={`g:${label}`} className="label mb-1 first-letter:uppercase">{label}</h2>
             <ul>
               {list.map((i) => {
                 const c = i.status === 'completada' ? compliance([i]) : null;
                 const open = i.findings.filter((f) => !f.closed).length;
                 return (
-                  <li key={i.id} data-reveal className="row">
-                    <button type="button" onClick={() => onOpen(i.id)} className="flex w-full items-center gap-4 py-3.5 text-left active:bg-[color-mix(in_srgb,var(--hi)_30%,transparent)]">
+                  <li key={i.id} data-reveal data-flip-id={i.id} className="row">
+                    <button type="button" onClick={() => onOpen(i.id)} className="-mx-2 flex w-[calc(100%+1rem)] items-center gap-4 rounded-xl px-2 py-3.5 text-left transition-colors hover:bg-[var(--hi-soft)] active:bg-[var(--hi-soft)]">
                       <div className="w-[5rem] shrink-0">
                         {i.status === 'borrador' ? (
-                          <span className="inline-block border-[1.5px] border-rule bg-hi px-1.5 py-0.5 font-mono text-[10px] font-medium uppercase text-[var(--on-hi)]" style={{ borderRadius: 2 }}>
+                          <span className="inline-block rounded-full bg-[var(--hi-soft)] px-2 py-0.5 font-mono text-[10px] font-medium uppercase text-hi">
                             En curso
                           </span>
                         ) : (
@@ -150,7 +171,7 @@ export function Home({
           >
             <fieldset>
               <legend className="label mb-2">Plantilla</legend>
-              <div role="radiogroup" className="border-[1.5px] border-rule">
+              <div role="radiogroup" className="overflow-hidden rounded-2xl border border-line">
                 {TEMPLATES.map((t, n) => (
                   <button
                     key={t.id}
